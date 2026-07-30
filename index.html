@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hộp Quà Tri Ân Thầy Cô</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #fdfbfb 0%, #ebedee 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin: 0;
+            padding: 20px;
+        }
+
+        .container {
+            background-color: white;
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: 0 15px 30px rgba(0,0,0,0.1);
+            text-align: center;
+            max-width: 600px;
+            width: 100%;
+            border-top: 8px solid #ff758c;
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 28px;
+        }
+
+        p.subtitle {
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 16px;
+        }
+
+        .input-group {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            margin-bottom: 20px;
+        }
+
+        input[type="text"] {
+            padding: 15px 20px;
+            font-size: 16px;
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            width: 70%;
+            transition: all 0.3s ease;
+        }
+
+        input[type="text"]:focus {
+            outline: none;
+            border-color: #ff758c;
+            box-shadow: 0 0 10px rgba(255, 117, 140, 0.2);
+        }
+
+        button {
+            padding: 15px 30px;
+            font-size: 16px;
+            font-weight: bold;
+            color: white;
+            background: linear-gradient(135deg, #ff758c 0%, #ff7eb3 100%);
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(255, 117, 140, 0.4);
+        }
+
+        /* Vùng hiển thị kết quả */
+        #result-card {
+            display: none;
+            margin-top: 30px;
+            padding: 30px;
+            border-radius: 15px;
+            background: #fff0f3;
+            border: 2px dashed #ffb3c6;
+            animation: popIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0.8); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .teacher-name {
+            font-size: 24px;
+            color: #d81159;
+            font-weight: bold;
+            margin-bottom: 15px;
+            text-transform: capitalize;
+        }
+
+        .wish-text {
+            font-size: 18px;
+            line-height: 1.6;
+            color: #4a4a4a;
+            font-style: italic;
+        }
+
+        .error-msg {
+            color: #d63031;
+            margin-top: 15px;
+            font-size: 15px;
+            display: none;
+        }
+
+        .icon {
+            font-size: 40px;
+            margin-bottom: 15px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <div class="icon">🎁</div>
+        <h1>Hộp Quà Tri Ân Thầy Cô</h1>
+        <p class="subtitle">Hãy nhập tên thầy/cô để mở khóa lời chúc ẩn giấu bên trong nhé!</p>
+
+        <div class="input-group">
+            <input type="text" id="teacherInput" placeholder="Ví dụ: Cô Thanh, Thầy Bình..." autocomplete="off">
+            <button onclick="checkName()">Mở Quà</button>
+        </div>
+
+        <div id="error" class="error-msg">⚠️ Không tìm thấy tên. Hãy thử nhập lại (VD: cô đông, thầy hát...)</div>
+
+        <div id="result-card">
+            <div class="teacher-name" id="display-name"></div>
+            <div class="wish-text" id="display-wish"></div>
+        </div>
+    </div>
+
+    <script>
+        // Cơ sở dữ liệu chứa lời chúc riêng biệt cho từng thầy cô
+        const wishesDatabase = {
+            "cô thanh": "Kính chúc Cô Thanh luôn giữ mãi sự thanh tao và bầu nhiệt huyết. Cảm ơn cô đã dùng thanh âm ấm áp của mình để truyền đạt bao bài học vô giá, uốn nắn những mầm non trở thành người có ích cho đời.",
+            "cô đông": "Dù ngoài kia có là mùa đông giá rét, nhưng ngọn lửa yêu nghề của Cô Đông luôn sưởi ấm trái tim học trò. Chúc cô một đời bình an và mãi tự hào về sự nghiệp trồng người vĩ đại.",
+            "cô hương": "Cảm ơn Cô Hương đã gieo những hạt giống tri thức tỏa hương thơm ngát cho đời. Chúc cô luôn mạnh khỏe, hạnh phúc và rạng rỡ vinh quang trên bục giảng thân yêu.",
+            "cô lan": "Như đóa phong lan kiêu hãnh và thanh cao, Cô Lan đã vất vả ươm mầm bao thế hệ. Kính chúc cô luôn an nhiên, tươi trẻ và gặt hái nhiều quả ngọt trong sự nghiệp giáo dục.",
+            "cô mai": "Kính chúc Cô Mai luôn rạng rỡ và mang sức sống mãnh liệt như nhành mai mùa xuân. Sự tận tâm của cô chính là ánh nắng ấm áp soi sáng con đường tương lai của chúng em.",
+            "cô nga": "Cảm ơn Cô Nga vì những bài học sâu sắc và tấm lòng bao dung. Kính chúc cô luôn giữ được nụ cười rạng rỡ trên môi và một đời gắn bó vinh quang với nghề giáo.",
+            "cô thảo": "Tấm lòng bao la và hiền hòa của Cô Thảo luôn là bến đỗ bình yên cho bao thế hệ học trò. Chúc cô thật nhiều sức khỏe, mãi nhiệt huyết và say mê với từng trang giáo án.",
+            "cô tuyết": "Sự thanh khiết và tận tụy của Cô Tuyết đã vẽ nên những ước mơ tuyệt đẹp cho chúng em. Kính chúc cô mãi mãi hạnh phúc và thành công trên con đường trao truyền tri thức.",
+            "cô xuân anh": "Cô Xuân Anh mang đến lớp học nguồn năng lượng tươi mới như mùa xuân rực rỡ. Chúc cô luôn tràn đầy nhựa sống, vui vẻ và mãi là người truyền cảm hứng tuyệt vời.",
+            "cô xuân": "Mùa xuân đâm chồi nảy lộc, giống như cách Cô Xuân cần mẫn gieo hạt tri thức mỗi ngày. Kính chúc cô một đời bình an, sự nghiệp trồng người luôn đơm hoa kết trái.",
+            "cô huế": "Sự dịu dàng và tinh tế của Cô Huế đã nuôi dưỡng tâm hồn biết bao lứa học trò. Kính chúc cô luôn dồi dào sức khỏe, an vui và mãi sáng ngời như một viên ngọc trí tuệ.",
+            "cô huệ": "Như đóa hoa huệ tinh khiết, tấm lòng yêu nghề của Cô Huệ luôn tỏa sáng rực rỡ. Cảm ơn cô vì sự hy sinh thầm lặng, chúc cô luôn viên mãn và hạnh phúc với nghề.",
+            "cô ny": "Kính chúc Cô Ny luôn trẻ trung, xinh đẹp và đong đầy nhiệt huyết. Những bài giảng sinh động của cô sẽ mãi là hành trang quý giá theo chúng em vững bước vào đời.",
+            "cô phương": "Cảm ơn Cô Phương đã mở ra những phương trời tri thức mới lạ và rực rỡ. Kính chúc cô luôn mạnh khỏe, vững bước và chèo lái thêm nhiều chuyến đò cập bến thành công.",
+            "cô thơm": "Tiếng thơm về sự tận tụy của Cô Thơm sẽ mãi in sâu trong lòng bao thế hệ học trò. Chúc cô luôn giữ được ngọn lửa đam mê với bục giảng, mãi bình an và hạnh phúc.",
+            "thầy bình": "Sự điềm tĩnh và ân cần của Thầy Bình luôn mang lại cảm giác vững chãi cho học trò. Kính chúc thầy dồi dào sức khỏe, bình an và sự nghiệp giáo dục luôn gặt hái thành công.",
+            "thầy hát": "Mỗi bài giảng của Thầy Hát như một khúc ca đẹp về tình yêu tri thức và cuộc sống. Chúc thầy luôn vang mãi khúc hát đam mê, chắp cánh cho bao ước mơ của học trò bay cao.",
+            "cô nguyệt": "Như vầng trăng sáng dịu êm, tình yêu thương và sự dìu dắt của Cô Nguyệt đã soi tỏ con đường tri thức cho bao lứa học trò. Kính chúc cô luôn mang trong mình vẻ đẹp thanh bình, sức khỏe dồi dào và mãi tỏa sáng với nghề giáo cao quý."
+        };
+
+        // Bắt sự kiện nhấn phím Enter để tiện lợi hơn
+        document.getElementById("teacherInput").addEventListener("keypress", function(event) {
+            if (event.key === "Enter") {
+                event.preventDefault();
+                checkName();
+            }
+        });
+
+        function checkName() {
+            // Lấy dữ liệu nhập vào, bỏ khoảng trắng thừa ở 2 đầu và chuyển thành chữ thường
+            let inputName = document.getElementById("teacherInput").value.trim().toLowerCase();
+            let resultCard = document.getElementById("result-card");
+            let errorMsg = document.getElementById("error");
+            
+            // Xóa hoạt ảnh cũ để có thể chạy lại hoạt ảnh mới khi tìm kiếm liên tục
+            resultCard.style.animation = 'none';
+            resultCard.offsetHeight; // Kích hoạt reflow
+
+            if (wishesDatabase[inputName]) {
+                // Nếu tìm thấy tên
+                errorMsg.style.display = "none";
+                
+                // Hiển thị tên viết hoa chữ cái đầu (VD: cô nguyệt -> Cô Nguyệt)
+                let capitalizedName = inputName.split(' ').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' ');
+                
+                document.getElementById("display-name").innerText = "✨ Kính gửi " + capitalizedName + " ✨";
+                document.getElementById("display-wish").innerText = '"' + wishesDatabase[inputName] + '"';
+                
+                // Hiện kết quả với hiệu ứng popIn
+                resultCard.style.display = "block";
+                resultCard.style.animation = 'popIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards';
+            } else {
+                // Nếu nhập sai hoặc không có trong danh sách
+                resultCard.style.display = "none";
+                errorMsg.style.display = "block";
+            }
+        }
+    </script>
+
+</body>
+</html>
